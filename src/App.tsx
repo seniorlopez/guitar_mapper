@@ -34,6 +34,43 @@ function App() {
   const [builderRoot, setBuilderRoot] = useState<NoteName | null>(null);
   const [builderQuality, setBuilderQuality] = useState<string | null>(null);
 
+  // Grain canvas texture overlay (matches latombola.fun aesthetic)
+  useEffect(() => {
+    const canvas = document.createElement('canvas');
+    canvas.id = 'grain';
+    canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;opacity:0.035;';
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d')!;
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+
+    let rafId: number;
+    const loop = () => {
+      const imageData = ctx.createImageData(canvas.width, canvas.height);
+      const data = imageData.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const v = Math.random() * 255;
+        data[i] = data[i + 1] = data[i + 2] = v;
+        data[i + 3] = 255;
+      }
+      ctx.putImageData(imageData, 0, 0);
+      rafId = requestAnimationFrame(loop);
+    };
+
+    resize();
+    loop();
+    window.addEventListener('resize', resize);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+      canvas.remove();
+    };
+  }, []);
+
   // --- LOGIC ---
 
   // 1. Detect Chord (Runs always when activeNotes change)
@@ -51,7 +88,6 @@ function App() {
     if (appMode !== 'MANUAL' || !targetScale || activeNotes.length === 0) return false;
 
     const scaleNoteSet = new Set(targetScale.notes);
-    // Are there any active notes NOT in the set?
     return activeNotes.some(n => !scaleNoteSet.has(n.name));
   }, [appMode, targetScale, activeNotes]);
 
@@ -62,18 +98,14 @@ function App() {
     const noteCount = activeNotes.length;
 
     if (noteCount === 0 || noteCount <= 2) {
-      // Fallback to manual selection
       setTargetScale(generateScale(manualRoot, manualScaleType));
     }
     else if (noteCount >= 3 && noteCount <= 4) {
-      // SMART ANALYSIS
       const chord = detectChord(activeNotes);
       if (chord) {
         const estimatedParentRoot = estimateParentKey(chord);
         let scaleRoot = estimatedParentRoot;
 
-        // If the user wants a MINOR flavor, we should probably give them the Relative Minor of the detected Parent Major.
-        // Check if manualScaleType is minor-ish?
         const isMinorFlavor = manualScaleType.includes('Minor') || manualScaleType === 'Locrian' || manualScaleType === 'Dorian' || manualScaleType === 'Phrygian';
 
         if (isMinorFlavor) {
@@ -82,13 +114,11 @@ function App() {
 
         setTargetScale(generateScale(scaleRoot, manualScaleType));
       } else {
-        // 3-4 notes but no chord detected? Fallback to manual.
         setTargetScale(generateScale(manualRoot, manualScaleType));
       }
     }
     else {
-      // 5+ Notes
-      console.warn("Too many notes for analysis");
+      // 5+ Notes — too many for analysis
       setTargetScale(undefined);
     }
 
@@ -97,7 +127,6 @@ function App() {
 
   // 3. AUTO MODE LOGIC
   const getAutoModeSmartRoot = (root: NoteName, quality: string, scaleType: ScaleType): NoteName => {
-    // Keep existing logic: Major Chord + Minor Pent -> Relative Minor
     const isMajorQuality = quality === 'Major' || quality === 'Maj7' || quality === 'Dom7' || quality === 'Aug' || quality === 'Sus2' || quality === 'Sus4' || quality === '6' || quality === 'Maj9' || quality === '9' || quality === 'add9';
 
     if (scaleType === 'Minor Pentatonic' && isMajorQuality) {
@@ -111,7 +140,6 @@ function App() {
     setBuilderRoot(root);
     setBuilderQuality(quality);
 
-    // Calculate scale immediately based on builder selection + selectedScaleType
     const smartRoot = getAutoModeSmartRoot(root, quality, selectedScaleType);
     setTargetScale(generateScale(smartRoot, selectedScaleType));
   };
@@ -150,28 +178,28 @@ function App() {
     }}>
       {/* BRAND / TITLE */}
       <div className="fade-in">
-        <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.5px' }}>Guitar Mapper</h2>
+        <h2 style={{ margin: 0, fontSize: '2rem', fontFamily: 'Bebas Neue, sans-serif', letterSpacing: '0.05em', color: 'var(--text-main)' }}>Guitar Mapper</h2>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
-          <span style={{ height: '6px', width: '6px', borderRadius: '50%', background: 'var(--primary)', boxShadow: '0 0 8px var(--primary)' }}></span>
-          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.8rem', fontWeight: 500 }}>Domotic Edition</p>
+          <span style={{ height: '6px', width: '6px', background: 'var(--primary)' }}></span>
+          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.75rem', fontFamily: 'Space Mono, monospace' }}>latombola.fun</p>
         </div>
       </div>
 
       {/* MODE SELECTION */}
       <div className="input-group fade-in" style={{ animationDelay: '0.1s' }}>
         <label className="label-sm">Application Mode</label>
-        <div className="card" style={{ padding: '6px', display: 'flex', gap: '4px', background: 'var(--bg-input)', border: 'none' }}>
+        <div style={{ display: 'flex', gap: '4px' }}>
           <button
             onClick={() => setAppMode('MANUAL')}
-            className={`btn ${appMode === 'MANUAL' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ flex: 1, border: 'none' }}
+            className={`btn ${appMode === 'MANUAL' ? 'btn-primary' : ''}`}
+            style={{ flex: 1 }}
           >
             Manual
           </button>
           <button
             onClick={() => setAppMode('AUTO')}
-            className={`btn ${appMode === 'AUTO' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ flex: 1, border: 'none' }}
+            className={`btn ${appMode === 'AUTO' ? 'btn-primary' : ''}`}
+            style={{ flex: 1 }}
           >
             Auto
           </button>
@@ -198,19 +226,18 @@ function App() {
 
         {/* CUSTOM TUNING EDITOR */}
         {instrument === 'CUSTOM' && (
-          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px', background: 'rgba(0,0,0,0.2)' }}>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Adjust Pitches (Low to High)</span>
-            {/* Render from High String (1) to Low String (N) */}
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontFamily: 'Bebas Neue, sans-serif', letterSpacing: '0.1em' }}>Adjust Pitches (Low to High)</span>
             {customTuning
               .map((pitch, i) => ({ pitch, index: i }))
               .reverse()
               .map(({ pitch, index }) => {
                 const note = getNoteFromMidi(pitch);
-                const stringNum = customTuning.length - index; // e.g. 6 - 5 = 1 (Top), 6 - 0 = 6 (Bottom)
+                const stringNum = customTuning.length - index;
 
                 return (
-                  <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-main)', padding: '6px 10px', borderRadius: '6px' }}>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--secondary)', fontWeight: 600 }}>Str {stringNum}</span>
+                  <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-panel)', padding: '6px 10px', border: '1px solid var(--border-subtle)' }}>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--primary)', fontFamily: 'Bebas Neue, sans-serif', letterSpacing: '0.05em' }}>Str {stringNum}</span>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <button
@@ -219,7 +246,7 @@ function App() {
                         style={{ padding: '2px 8px', height: '28px', display: 'flex', alignItems: 'center' }}
                       >-</button>
 
-                      <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--warning)', width: '24px', textAlign: 'center' }}>
+                      <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--risk)', width: '24px', textAlign: 'center', fontFamily: 'Space Mono, monospace' }}>
                         {note.name}
                       </span>
 
@@ -285,12 +312,34 @@ function App() {
         )}
       </div>
 
+      {/* GITHUB LINK */}
+      <div style={{ marginTop: 'auto', paddingTop: '8px', borderTop: '1px solid var(--border-subtle)' }}>
+        <a
+          href="https://github.com/seniorlopez/guitar_mapper"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: 'flex', alignItems: 'center', gap: '8px',
+            color: 'var(--text-muted)', textDecoration: 'none',
+            fontSize: '0.75rem', fontFamily: 'Bebas Neue, sans-serif',
+            letterSpacing: '0.1em', transition: 'color 0.15s'
+          }}
+          onMouseEnter={e => (e.currentTarget.style.color = 'var(--primary)')}
+          onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-muted)')}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+          </svg>
+          VER EN GITHUB
+        </a>
+      </div>
+
       {/* VIEW SETTINGS */}
-      <div className="input-group" style={{ marginTop: 'auto' }}>
+      <div className="input-group">
         <label className="label-sm">Settings</label>
         <div style={{ display: 'flex', gap: '10px' }}>
           <div style={{ flex: 1 }}>
-            <label style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: '4px' }}>Frets</label>
+            <label style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: '4px', fontFamily: 'Bebas Neue, sans-serif', letterSpacing: '0.1em' }}>Frets</label>
             <select
               value={fretCount}
               onChange={(e) => setFretCount(Number(e.target.value))}
@@ -301,7 +350,7 @@ function App() {
             </select>
           </div>
           <div style={{ flex: 1 }}>
-            <label style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: '4px' }}>Zoom {zoom}%</label>
+            <label style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: '4px', fontFamily: 'Bebas Neue, sans-serif', letterSpacing: '0.1em' }}>Zoom {zoom}%</label>
             <input
               type="range"
               min="50"
@@ -326,19 +375,19 @@ function App() {
       {/* MAIN CONTENT AREA */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', position: 'relative' }}>
 
-        {/* MINIMAL HEADER */}
+        {/* HEADER */}
         <div style={{
           height: '80px',
-          borderBottom: '1px solid var(--border-subtle)',
+          borderBottom: '3px solid var(--text-main)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '0 40px',
-          background: 'rgba(15, 23, 42, 0.95)',
-          backdropFilter: 'blur(10px)',
+          background: 'rgba(240, 232, 213, 0.97)',
+          backdropFilter: 'blur(3px)',
           zIndex: 5
         }}>
-          <h1 className="glow-text" style={{ fontSize: '2.5rem', margin: 0, fontWeight: 800, color: detectedChord ? '#fff' : 'var(--text-muted)', letterSpacing: '-1px' }}>
+          <h1 className="glow-text" style={{ fontSize: '2.5rem', margin: 0, color: detectedChord ? 'var(--text-main)' : 'var(--text-muted)' }}>
             {detectedChord ? detectedChord.name : 'Play Chords...'}
           </h1>
 
@@ -346,8 +395,13 @@ function App() {
             {/* Note Count Warning for Manual Mode */}
             {appMode === 'MANUAL' && activeNotes.length > 4 && (
               <div style={{
-                padding: '6px 12px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--risk)',
-                border: '1px solid var(--risk)', fontSize: '0.75rem', fontWeight: 700
+                padding: '6px 12px',
+                background: 'rgba(139, 58, 30, 0.08)',
+                color: 'var(--risk)',
+                border: '2px solid var(--risk)',
+                fontSize: '0.75rem',
+                fontFamily: 'Bebas Neue, sans-serif',
+                letterSpacing: '0.1em'
               }}>
                 MAX 4 NOTES
               </div>
@@ -356,11 +410,15 @@ function App() {
             {isScaleMismatch && (
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: '8px',
-                color: 'var(--warning)', fontSize: '0.9rem', fontWeight: 600,
-                background: 'rgba(245, 158, 11, 0.1)', padding: '6px 12px', borderRadius: '6px',
-                border: '1px solid rgba(245, 158, 11, 0.2)'
+                color: 'var(--warning)',
+                fontFamily: 'Bebas Neue, sans-serif',
+                fontSize: '0.95rem',
+                letterSpacing: '0.08em',
+                background: 'rgba(30, 87, 40, 0.08)',
+                padding: '6px 12px',
+                border: '2px solid var(--warning)'
               }}>
-                <span style={{ fontSize: '1rem' }}>⚠️</span>
+                <span>&#9888;</span>
                 <span>Notes outside scale</span>
               </div>
             )}
@@ -375,7 +433,7 @@ function App() {
           alignItems: 'center',
           overflow: 'hidden',
           paddingBottom: '140px',
-          background: 'radial-gradient(circle at center, #1e293b 0%, #0f172a 100%)'
+          background: 'var(--bg-main)'
         }}>
           <div style={{ width: '100%', padding: '0 40px', overflowX: 'auto', display: 'flex', justifyContent: 'center' }}>
             <Fretboard
@@ -393,10 +451,9 @@ function App() {
         <div style={{
           height: '140px',
           background: 'var(--bg-panel)',
-          borderTop: '1px solid var(--border-subtle)',
+          borderTop: '3px solid var(--text-main)',
           display: 'flex',
           justifyContent: 'center',
-          boxShadow: '0 -4px 20px rgba(0,0,0,0.2)',
           zIndex: 10
         }}>
           <Piano activeNotes={activeNotes} onToggleNote={toggleNote} />

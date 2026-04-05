@@ -1,10 +1,15 @@
 import { BasicPitch, outputToNotesPoly } from '@spotify/basic-pitch';
 import { Midi } from '@tonejs/midi';
 
+interface NoteEvent {
+    startFrame: number;
+    durationFrames: number;
+    pitchMidi: number;
+    amplitude: number;
+}
+
 export async function transcribeAudioToMidi(audioBuffer: AudioBuffer, onProgress: (pct: number) => void): Promise<Midi> {
     const targetSampleRate = 22050;
-
-    console.log(`[AudioToMidi] Input: ${audioBuffer.duration}s @ ${audioBuffer.sampleRate}Hz`);
 
     // 0. Normalize Audio (Crucial for ML models)
     const normalizedBuffer = normalizeBuffer(audioBuffer);
@@ -17,8 +22,6 @@ export async function transcribeAudioToMidi(audioBuffer: AudioBuffer, onProgress
         throw new Error(`Resampling failed: ${e}`);
     }
 
-    console.log(`[AudioToMidi] Resampled: ${resampledBuffer.duration}s @ ${resampledBuffer.sampleRate}Hz`);
-
     // Use CDN to ensure model availability (Avoid local server issues)
     const modelUrl = 'https://unpkg.com/@spotify/basic-pitch@1.0.1/model/model.json';
     const basicPitch = new BasicPitch(modelUrl);
@@ -28,9 +31,7 @@ export async function transcribeAudioToMidi(audioBuffer: AudioBuffer, onProgress
     const fftHop = 512;
     const framesPerSecond = targetSampleRate / fftHop;
 
-    console.log(`[AudioToMidi] Inference Start. FPS: ${framesPerSecond}`);
-
-    const noteEventsFrames = await new Promise<any[]>((resolve, reject) => {
+    const noteEventsFrames = await new Promise<NoteEvent[]>((resolve, reject) => {
         basicPitch.evaluateModel(
             resampledBuffer,
             (frames, onsets) => {
@@ -45,12 +46,8 @@ export async function transcribeAudioToMidi(audioBuffer: AudioBuffer, onProgress
         ).catch(e => reject(new Error(`Model Error: ${e}`)));
     });
 
-    console.log(`[AudioToMidi] Inference Done. Found ${noteEventsFrames.length} events.`);
-
     const midi = new Midi();
     const track = midi.addTrack();
-
-    console.log(`[AudioToMidi] Detected ${noteEventsFrames.length} notes.`);
 
     noteEventsFrames.forEach(n => {
         const startTime = n.startFrame / framesPerSecond;
@@ -67,13 +64,9 @@ export async function transcribeAudioToMidi(audioBuffer: AudioBuffer, onProgress
         });
     });
 
-    // Explicitly set name and ensure duration is correct?
-    // Tonejs Midi calculates duration dynamically from tracks.
     midi.name = "Audio Transcription";
 
     if (noteEventsFrames.length === 0) {
-        console.warn("Zero notes detected. The model might not have loaded or audio is silent.");
-        // Add a dummy note to prove it parsed? No, throw.
         throw new Error("No notes detected by AI model.");
     }
 
