@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh auth:*)",
+      "Bash(gh repo:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run:*)",
+      "Bash(kill %1)",
+      "Bash(taskkill /F /IM node.exe)",
+      "Bash(taskkill:*)",
+      "WebFetch(domain:latombola.fun)",
+      "Bash(curl -s \"https://latombola.fun\")",
+      "Bash(curl:*)",
+      "Bash(xargs grep:*)",
+      "Bash(npm ls:*)",
+      "Bash(grep:*)",
+      "Bash(ssh -o BatchMode=yes -o ConnectTimeout=5 -i ~/.ssh/id_ed25519 root@83.228.222.143 \"echo ok && whoami && ls ~/latombola/\")",
+      "Bash(ssh -o BatchMode=yes -o ConnectTimeout=5 root@83.228.222.143 \"echo ok && whoami && ls ~/latombola/\")",
+      "Bash(ssh:*)",
+      "Bash(scp:*)",
+      "Bash(find:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m ':*)"
+    ]
+  }
+}

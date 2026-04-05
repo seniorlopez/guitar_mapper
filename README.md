@@ -1,69 +1,96 @@
-# Guitar Mapper 🎸
+# Guitar Mapper
 
-**Guitar Mapper** is an interactive web application designed for guitarists and musicians to visualize scales, chords, and musical patterns on the fretboard. It bridges the gap between music theory and the instrument, helping users "map" their knowledge directly onto the guitar neck.
+Herramienta web interactiva para visualizar escalas y acordes en el mástil de la guitarra o bajo. Seleccionas notas en el piano, detecta el acorde automáticamente y mapea la escala correspondiente directo en el fretboard.
 
-## Features ✨
-
--   **Interactive Fretboard**: Visualizes notes, intervals, and scale patterns across the entire neck.
--   **Smart Chord Detection**: Select notes on the piano interface, and the app identifies the chord name automatically.
--   **Magic Scale System**:
-    -   Automatically suggests scales that fit your selected notes or chord.
-    -   **Scale Families**: Toggle between **Diatonic** (Major, Minor, Modes) and **Pentatonic** (Major, Minor) scales.
--   **Piano Interface**: A clickable piano keyboard to manually input notes and explore relationships.
--   **Manual Mode**: Build your own chord voicings and see how they translate to scale shapes.
-
-## Getting Started 🚀
-
-### Prerequisites
-
--   **Node.js**: Ensure you have Node.js installed (v18+ recommended).
-
-### Installation
-
-1.  Clone the repository:
-    ```bash
-    git clone https://github.com/seniorlopez/guitar_mapper.git
-    cd guitar_mapper
-    ```
-
-2.  Install dependencies:
-    ```bash
-    npm install
-    ```
-
-3.  Run the development server:
-    ```bash
-    npm run dev
-    ```
-
-4.  Open your browser at `http://localhost:5173`.
-
-## Usages 🎮
-
-1.  **Find a Chord**: Click notes on the piano at the bottom. The app will name the chord (e.g., "C Major 7").
-2.  **Map a Scale**:
-    -   Once notes are active, use the **Magic Scale** dropdown to select a scale.
-    -   The fretboard will light up with the notes of that scale relative to the root.
-3.  **Switch Scale Types**:
-    -   Use the **Scale Family** toggle in the header.
-    -   Select **Pentatonic** to focus on 5-note scales perfect for soloing.
-    -   Select **Diatonic** for full 7-note scales and modes (Ionian, Dorian, etc.).
-
-## Tech Stack 🛠️
-
--   **Frontend**: React (v19)
--   **Language**: TypeScript
--   **Build Tool**: Vite
--   **Styling**: CSS Modules / Inline Styles
+**Live:** [guitarmap.latombola.fun](https://guitarmap.latombola.fun)
 
 ---
 
-Built with ❤️ by [Senior Lopez](https://github.com/seniorlopez)
+## Features
 
-### [UI Overhaul & Custom Tuning] - 2026-02-05
-- **Domotic UI**: Complete visual overhaul with a dark Slate/Cyan theme, glassmorphism headers, and polished components.
-- **Design System**: Implemented a robust CSS variable system for consistent styling.
-- **Custom Tuning Support**: Added "Custom / Manual" instrument option to adjust individual string pitches.
-- **Modes Refactor**: Distinct Manual (Piano Input) and Auto (Chord Builder) modes for better workflow.
-- **Smart Analysis**: Enhanced logic for parent key estimation and scale mapping.
+- **Detección de acordes** — Clickea notas en el piano y el app identifica el acorde (brute-force contra 30+ shapes)
+- **Sugerencia de escala** — Estima automáticamente la tonalidad padre y sugiere la escala que encaja
+- **Fretboard SVG interactivo** — Colores por rol de intervalo: root (rust), 3ra (navy), 5ta (verde), 7ma (dorado), escala hint (ghost)
+- **Dos modos:**
+  - **AUTO** — Elige raíz + calidad de acorde → escala se calcula sola
+  - **MANUAL** — Toca notas en el piano → detección inteligente en tiempo real
+- **Custom Tuning** — Ajusta el pitch de cada cuerda ±1 semitono
+- **Soporte multi-instrumento** — Guitarra (6c), Bajo 4c, Bajo 5c, Custom
+- **Transcripción audio → MIDI** — Powered by Spotify BasicPitch (ML en el browser)
+- **13 tipos de escala** — Mayor, Menor, Modos griegos, Pentatónicas, Harmonic/Melodic Minor
 
+## Getting Started
+
+```bash
+git clone https://github.com/seniorlopez/guitar_mapper.git
+cd guitar_mapper
+npm install
+npm run dev        # localhost:5173
+```
+
+```bash
+npm run build      # Bundle de producción en dist/
+npm run lint       # ESLint check
+```
+
+## Stack
+
+- **React 19** + **TypeScript** (strict mode)
+- **Vite 7**
+- **CSS puro** — design system propio, sin frameworks
+- `@spotify/basic-pitch` — transcripción audio→MIDI via ML (CDN)
+- `@tonejs/midi` — parser MIDI
+
+## Design system
+
+Sigue el sistema visual de [latombola.fun](https://latombola.fun) — neo-brutalista / periódico retro:
+- Paleta paper/ink: `#f0e8d5`, `#1a1a18`, `#1b3a6b`, `#8b3a1e`, `#1e5728`, `#c77a2e`
+- Tipografía: **Bebas Neue** (headers) + **Space Mono** (body)
+- Bordes ink `2–3px solid`, `border-radius: 0`, offset shadows
+
+## Deploy
+
+```bash
+npm run build
+scp -r dist/. ubuntu@<vps>:/var/www/guitarmap/
+```
+
+---
+
+Built by [Senior Lopez](https://latombola.fun) — Stockholm / CDMX
+
+---
+
+## Changelog
+
+### v1.0.0 — 2026-04-05
+- Retheme completo al design system de latombola.fun (paper/ink, Bebas Neue, Space Mono, grain overlay)
+- Deploy a `guitarmap.latombola.fun` — container Docker en VPS Infomaniak
+- Link directo al repositorio en la UI
+- RC pass: eliminados todos los `console.log/warn` de producción
+- `NoteEvent` interface (reemplaza `any[]` en audioToMidi.ts)
+- Versión 0.0.0 → 1.0.0
+
+### v0.4.0 — 2026-02-05
+- UI Overhaul "Domotic Edition" — tema dark Slate/Cyan, sistema de CSS variables
+- Custom Tuning: ajuste ±1 semitono por cuerda
+- Modos Manual y Auto claramente separados
+- Fix: orden de cuerdas en custom tuning (high→low en UI, low→high en array)
+
+### v0.3.0
+- Scale Mismatch Warning: aviso visual cuando las notas activas no encajan en la escala seleccionada
+
+### v0.2.0
+- Reactive Fretboard — redibuja en tiempo real
+- Smart Analysis: estimación de tonalidad padre (`estimateParentKey`)
+- Soporte escalas pentatónicas (Mayor y Menor)
+- Modos Manual/Auto (primera versión)
+
+### v0.1.0
+- Transcripción Audio → MIDI con `@spotify/basic-pitch`
+
+### v0.0.1
+- Fretboard SVG interactivo
+- Piano clickeable (MIDI 40–88)
+- Detección de acordes (`detectChord`)
+- Generación de escalas (`generateScale`) — 13 tipos
