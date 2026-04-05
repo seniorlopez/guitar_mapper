@@ -4,7 +4,7 @@ import { type Scale } from '../core/scales';
 import { generateFretboard, type FretboardPosition } from '../core/guitar';
 
 interface FretboardProps {
-    tuning?: number[]; // ADDED
+    tuning?: number[];
     scale?: Scale;
     activeNotes?: Note[];
     root?: Note;
@@ -15,7 +15,7 @@ interface FretboardProps {
 const BASE_STRING_HEIGHT = 40;
 
 export const Fretboard: React.FC<FretboardProps> = ({
-    tuning = [], // Default to empty but we'll handle it
+    tuning = [],
     scale,
     activeNotes = [],
     root,
@@ -36,62 +36,63 @@ export const Fretboard: React.FC<FretboardProps> = ({
         return () => resizeObserver.disconnect();
     }, []);
 
-    // Calculate dynamic dimensions
-    // We reserve some padding (e.g. 60px total)
-    // If zoom is 1, we fit exactly.
     const availableWidth = containerWidth - 60;
     const baseFretWidth = availableWidth / fretCount;
 
-    // Apply zoom (clamp minimum width so it doesn't get too small)
     const FRET_WIDTH = Math.max(30, baseFretWidth * zoom);
-    const STRING_HEIGHT = BASE_STRING_HEIGHT * Math.max(0.8, zoom); // Scale height slightly less aggressively
+    const STRING_HEIGHT = BASE_STRING_HEIGHT * Math.max(0.8, zoom);
 
     const board = useMemo(() => generateFretboard(tuning, fretCount), [tuning, fretCount]);
     const totalStrings = tuning.length;
 
-    // Safety check if tuning is empty or something weird
     if (totalStrings === 0) return null;
 
     const getNoteStyle = (pos: FretboardPosition) => {
-        // 1. Specific Active Note (High Vis)
         const activeMatch = activeNotes.find(n => n.midi === pos.note.midi);
-
-        // Scale visual elements with zoom
         const scaleFactor = Math.max(0.8, zoom);
 
         if (activeMatch) {
-            let fill = 'var(--primary)'; // Default Cyan
+            let fill = 'var(--primary)'; // Navy blue default
             let label: string = pos.note.name;
             const radius = 14 * scaleFactor;
             const opacity = 1;
-            const stroke = '#fff';
+            const stroke = 'var(--text-main)';
             const strokeWidth = 2 * scaleFactor;
             const fontWeight = '800';
-            let textColor = '#000';
+            let textColor = '#fff'; // White text on dark fills
 
             if (root) {
                 const interval = getInterval(root.name, pos.note.name);
                 if (interval === INTERVALS.P1) {
-                    fill = 'var(--risk)'; // Red
+                    fill = 'var(--risk)'; // Rust — root
                     label = 'R';
                     textColor = '#fff';
                 }
-                else if (interval === INTERVALS.M3 || interval === INTERVALS.m3) { fill = '#3b82f6'; textColor = '#fff'; } // Blue (keep as distinct from main cyan)
-                else if (interval === INTERVALS.M7 || interval === INTERVALS.m7 || interval === INTERVALS.m6) { fill = 'var(--success)'; textColor = '#000'; } // Green
-                else if (interval === INTERVALS.P5) { fill = 'var(--warning)'; textColor = '#000'; } // Amber
+                else if (interval === INTERVALS.M3 || interval === INTERVALS.m3) {
+                    fill = 'var(--primary)'; // Navy blue — 3rd
+                    textColor = '#fff';
+                }
+                else if (interval === INTERVALS.M7 || interval === INTERVALS.m7 || interval === INTERVALS.m6) {
+                    fill = 'var(--success)'; // Warm gold — 7th
+                    textColor = '#1a1a18';
+                }
+                else if (interval === INTERVALS.P5) {
+                    fill = 'var(--warning)'; // Forest green — 5th
+                    textColor = '#fff';
+                }
             }
             return { fill, stroke, strokeWidth, radius, label, opacity, fontWeight, textColor };
         }
 
-        // 2. Scale Hint (Ghost)
+        // Scale Hint (Ghost)
         if (scale && scale.notes.includes(pos.note.name)) {
             const isRoot = pos.note.name === scale.root;
             const fill = isRoot ? 'var(--primary)' : 'var(--secondary)';
-            const opacity = 0.5;
+            const opacity = 0.45;
             const radius = 10 * scaleFactor;
             const label = pos.note.name;
 
-            return { fill, stroke: 'none', strokeWidth: 0, radius, label: label as string, opacity, fontWeight: '500', textColor: '#ddd' };
+            return { fill, stroke: 'none', strokeWidth: 0, radius, label: label as string, opacity, fontWeight: '500', textColor: '#fff' };
         }
 
         // Invisible/bg
@@ -105,9 +106,8 @@ export const Fretboard: React.FC<FretboardProps> = ({
                 width: '100%',
                 overflowX: 'auto',
                 padding: '40px 20px',
-                background: 'rgba(0,0,0,0.2)', // Subtle darken
-                borderRadius: '16px',
-                border: '1px solid var(--border-subtle)'
+                background: '#ffffff',
+                border: '2px solid var(--text-main)',
             }}
         >
             <svg width={fretCount * FRET_WIDTH + 60} height={totalStrings * STRING_HEIGHT + 40}>
@@ -119,8 +119,8 @@ export const Fretboard: React.FC<FretboardProps> = ({
                         y1={10}
                         x2={i * FRET_WIDTH + 30}
                         y2={totalStrings * STRING_HEIGHT + 10}
-                        stroke="var(--border-subtle)"
-                        strokeWidth={i === 0 ? 6 : 2}
+                        stroke={i === 0 ? '#1a1a18' : '#a09880'}
+                        strokeWidth={i === 0 ? 6 : 1.5}
                     />
                 ))}
 
@@ -132,7 +132,8 @@ export const Fretboard: React.FC<FretboardProps> = ({
                         y1={i * STRING_HEIGHT + 25}
                         x2={fretCount * FRET_WIDTH + 30}
                         y2={i * STRING_HEIGHT + 25}
-                        stroke="#64748b" // Slate 500
+                        stroke="#1a1a18"
+                        strokeOpacity={0.35 + (totalStrings - 1 - i) * 0.1}
                         strokeWidth={1 + (totalStrings - 1 - i) * 0.6}
                     />
                 ))}
@@ -165,7 +166,7 @@ export const Fretboard: React.FC<FretboardProps> = ({
                                     fontSize={radius > 11 ? "12" : "10"}
                                     textAnchor="middle"
                                     pointerEvents="none"
-                                    fontFamily="Inter, sans-serif"
+                                    fontFamily="Space Mono, monospace"
                                     fontWeight={fontWeight}
                                 >
                                     {label}
@@ -184,8 +185,8 @@ export const Fretboard: React.FC<FretboardProps> = ({
                             cx={fret * FRET_WIDTH + 30 - FRET_WIDTH / 2}
                             cy={totalStrings * STRING_HEIGHT + 30}
                             r={4}
-                            fill="var(--text-muted)"
-                            opacity={0.5}
+                            fill="#c8bfa8"
+                            opacity={0.9}
                         />
                     ))}
             </svg>

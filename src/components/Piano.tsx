@@ -43,11 +43,11 @@ export const Piano: React.FC<PianoProps> = ({
                             style={{
                                 width: '28px',
                                 height: '60%',
-                                background: isActive ? 'var(--primary)' : '#1e1e1e',
+                                background: isActive ? 'var(--primary)' : 'var(--text-main)',
                                 color: isActive ? '#fff' : 'transparent',
-                                border: '1px solid #000',
+                                border: '1px solid var(--text-main)',
                                 borderTop: 'none',
-                                borderRadius: '0 0 4px 4px',
+                                borderRadius: '0 0 2px 2px',
                                 marginLeft: '-14px',
                                 marginRight: '-14px',
                                 zIndex: 10,
@@ -55,11 +55,11 @@ export const Piano: React.FC<PianoProps> = ({
                                 display: 'flex',
                                 alignItems: 'flex-end',
                                 justifyContent: 'center',
-                                boxShadow: '0 4px 6px rgba(0,0,0,0.5)',
+                                boxShadow: '2px 4px 0 rgba(0,0,0,0.3)',
                                 position: 'relative'
                             }}
                         >
-                            {isActive && <span style={{ fontSize: '9px', marginBottom: '4px', fontWeight: 'bold' }}>{note.name}</span>}
+                            {isActive && <span style={{ fontSize: '9px', marginBottom: '4px', fontWeight: 'bold', fontFamily: 'Space Mono, monospace' }}>{note.name}</span>}
                         </div>
                     );
                 } else {
@@ -71,20 +71,21 @@ export const Piano: React.FC<PianoProps> = ({
                             style={{
                                 width: '42px',
                                 height: '100%',
-                                background: isActive ? 'rgba(6, 182, 212, 0.2)' : '#e2e8f0', // Slight hint of primary when active, else slate-200
-                                color: isActive ? 'var(--primary)' : '#333',
-                                border: '1px solid #94a3b8',
+                                background: isActive ? 'rgba(27, 58, 107, 0.12)' : '#ffffff',
+                                color: isActive ? 'var(--primary)' : 'var(--text-main)',
+                                border: '1px solid var(--text-main)',
                                 borderTop: 'none',
-                                borderRadius: '0 0 6px 6px',
+                                borderRadius: '0 0 3px 3px',
                                 zIndex: 1,
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'flex-end',
                                 justifyContent: 'center',
                                 fontSize: '11px',
+                                fontFamily: 'Space Mono, monospace',
                                 fontWeight: 'bold',
                                 paddingBottom: '8px',
-                                boxShadow: isActive ? 'inset 0 0 10px var(--primary)' : 'inset 0 -5px 10px rgba(0,0,0,0.1)'
+                                boxShadow: isActive ? 'inset 0 -4px 0 var(--primary)' : 'inset 0 -3px 0 var(--border-subtle)'
                             }}
                         >
                             {isActive ? note.name : ''}
